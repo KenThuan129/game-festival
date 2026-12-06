@@ -2,7 +2,7 @@
 import { me, saveMe, api } from './api.js';
 import { loadSprites, skinPreview } from './sprites.js';
 import { syncClock, clock, stageNow, KIND } from './stage.js';
-import { map, players, state, buildBackground, resize, updateLocal, render, me as myPlayer } from './world.js';
+import { map, players, state, buildBackground, resize, updateLocal, render, zoomBy, me as myPlayer } from './world.js';
 import * as ui from './ui.js';
 import { zoneAt } from '/shared/map.js';
 
@@ -39,7 +39,7 @@ function connect() {
         players.clear();
         for (const p of m.players) players.set(p.id, { ...p, rx: p.x, ry: p.y });
         $('online').textContent = `● ${m.players.length} online`;
-        chatLine('Chào mừng đến PixelCon! Đi vào booth và bấm E để xem game.', 'sys');
+        chatLine('Chào mừng đến PixelCon! Đi tới cửa các tòa nhà studio và bấm E để xem, chơi thử game.', 'sys');
         break;
       }
       case 'join':
@@ -111,10 +111,10 @@ function zoneHint() {
   let text = '';
   if (z.type === 'booth') {
     const g = state.games.find((x) => x.slot === z.slot);
-    text = g ? `Booth ${z.slot + 1}: <b>${esc(g.title)}</b> · ${esc(g.studio)} · <b>E</b> xem & chơi thử` : '';
-  } else if (z.type === 'store') text = '<b>E</b> mở Game Store';
+    text = g ? `Studio ${z.slot + 1}: <b>${esc(g.title)}</b> · ${esc(g.studio)} · <b>E</b> xem & chơi thử` : '';
+  } else if (z.type === 'store') text = 'Pixel Mall: <b>E</b> mở Game Store';
   else if (z.type === 'forum') text = '<b>E</b> mở Diễn đàn';
-  else if (z.type === 'hall') text = '<b>E</b> xem sân khấu trực tiếp · phím <b>1-6</b> để reaction';
+  else if (z.type === 'hall') text = 'PixelCon Hall: <b>E</b> xem sân khấu trực tiếp · phím <b>1-6</b> để reaction';
   else if (z.type === 'lounge') text = 'Dev Lounge: <b>E</b> để chat với mọi người';
   el.innerHTML = text;
   el.classList.toggle('hidden', !text);
@@ -157,6 +157,8 @@ addEventListener('keydown', (e) => {
   if (typing || ui.isOpen() || !$('join').classList.contains('hidden')) return;
   if (e.key === 'Enter') { e.preventDefault(); $('chatinput').focus(); state.keys.clear(); return; }
   if (e.code === 'KeyE') return interact();
+  if (e.key === '+' || e.key === '=') return zoomBy(1);
+  if (e.key === '-') return zoomBy(-1);
   if (/^Digit[1-6]$/.test(e.code)) return react(ui.REACTS[+e.code.slice(5) - 1]);
   state.keys.add(e.code);
   if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -164,6 +166,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => state.keys.delete(e.code));
 addEventListener('blur', () => state.keys.clear());
 addEventListener('resize', resize);
+document.getElementById('game').addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 
 $('chatform').onsubmit = (e) => {
   e.preventDefault();
@@ -202,7 +205,7 @@ async function boot() {
     me.name = $('name').value.trim().slice(0, 16) || 'Khách' + Math.floor(Math.random() * 1000);
     saveMe();
     $('join').classList.add('hidden');
-    ['topbar', 'chat', 'help'].forEach((id) => $(id).classList.remove('hidden'));
+    ['topbar', 'chat', 'help', 'minimap'].forEach((id) => $(id).classList.remove('hidden'));
     connect();
     setInterval(() => { zoneHint(); miniLive(); }, 200);
   };

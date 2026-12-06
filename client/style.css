@@ -122,3 +122,6 @@ form.stack { display: flex; flex-direction: column; gap: 8px; }
   .hero, .detail, .forum { grid-template-columns: 1fr; }
   #minilive { display: none; }
 }
+
+#minimap { position: fixed; right: 10px; bottom: 34px; width: 256px; border: 2px solid var(--line); border-radius: 6px; z-index: 4; image-rendering: auto; background: #10141c; box-shadow: 0 4px 0 #0006; }
+@media (max-width: 760px) { #minimap { width: 150px; } }
