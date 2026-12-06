@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixelCon · Hội chợ game pixel</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <header id="topbar" class="hidden">
+    <div class="logo">PIXEL<span>CON</span></div>
+    <nav>
+      <button data-open="hall">🎤 Hội trường</button>
+      <button data-open="store">🛒 Store</button>
+      <button data-open="forum">💬 Diễn đàn</button>
+      <button data-open="library">📚 Thư viện</button>
+    </nav>
+    <div id="online">● 0 online</div>
+  </header>
+
+  <div id="zonehint" class="hidden"></div>
+  <div id="minilive" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="announce" class="hidden"></div>
+
+  <div id="chat" class="hidden">
+    <div id="chatlog"></div>
+    <form id="chatform"><input id="chatinput" maxlength="160" placeholder="Enter để chat…" autocomplete="off"></form>
+  </div>
+
+  <div id="help" class="hidden">WASD/↑↓←→ di chuyển · E tương tác · Enter chat · 1-6 reaction · Esc đóng</div>
+
+  <div id="modal" class="hidden"><div id="panel"><button id="close" title="Đóng (Esc)">✕</button><div id="panelbody"></div></div></div>
+
+  <div id="join">
+    <div class="joinbox">
+      <div class="logo big">PIXEL<span>CON</span></div>
+      <p class="tag">Hội chợ game pixel · Nơi tôn vinh game và những người làm game</p>
+      <label>Tên của bạn <input id="name" maxlength="16" placeholder="VD: Thuận"></label>
+      <div>Chọn nhân vật</div>
+      <div id="skins"></div>
+      <button id="enter" class="primary">Vào hội chợ ▶</button>
+      <p class="small">Đồ hoạ: Kenney (CC0)</p>
+    </div>
+  </div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
