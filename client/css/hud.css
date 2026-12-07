@@ -1,0 +1,130 @@
+/* HUD trong game: thanh trên, vị trí, live, chat, minimap, nút tương tác, điều khiển cảm ứng. */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#hud > * { pointer-events: auto; }
+.glass { background: var(--glass); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 2px solid var(--line); }
+
+/* Thanh trên */
+#topbar { position: absolute; top: 0; left: 0; right: 0; height: calc(var(--topbar-h) + var(--safe-t)); padding: var(--safe-t) var(--sp-3) 0; display: flex; align-items: center; gap: var(--sp-3);
+  background: linear-gradient(#1f1b30f2, #1f1b30d9); border-bottom: 2px solid var(--line); }
+#topbar .nav { display: flex; gap: 4px; }
+#topbar .nav button { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 2px solid transparent; border-radius: var(--r-sm); padding: 6px 10px; color: var(--text); }
+#topbar .nav button:hover, #topbar .nav button.on { background: var(--surface-2); border-color: var(--line); }
+#topbar .nav i { font-style: normal; }
+.search { flex: 1; max-width: 420px; margin-left: auto; display: flex; align-items: center; gap: 8px; background: #120f1d; border: 2px solid var(--line); border-radius: var(--r-pill); padding: 6px 12px; color: var(--muted); text-align: left; }
+.search:hover { border-color: var(--line-strong); }
+.search span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search i { font-style: normal; }
+.online { color: var(--good); font-size: var(--fs-sm); white-space: nowrap; }
+
+/* Vị trí hiện tại */
+.loc { position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 10px); left: 12px; background: var(--glass); border: 2px solid var(--line); color: var(--text); font-size: var(--fs-sm); padding: 6px 12px; max-width: min(60vw, 420px); }
+
+/* Thẻ sự kiện đang diễn ra */
+.live-card { position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 10px); right: 12px; width: 290px; text-align: left; background: var(--glass); border: 2px solid var(--line); border-radius: var(--r-md); padding: 8px 10px; font-size: var(--fs-sm); color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.live-card:hover { border-color: var(--live); }
+.live-card .head { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; color: var(--muted); font-size: var(--fs-xs); }
+.live-card .ttl { font-weight: 700; }
+.live-card .bar, .bar { height: 4px; background: #0006; border-radius: 2px; overflow: hidden; }
+.live-card .bar i, .bar i { display: block; height: 100%; background: var(--accent); transition: width .25s linear; }
+
+/* Thông báo */
+#toasts { position: absolute; right: 12px; top: calc(var(--topbar-h) + var(--safe-t) + 112px); width: 300px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.toast { pointer-events: auto; background: #2a2540f2; border-left: 4px solid var(--cyan); padding: 9px 12px; font-size: var(--fs-sm); border-radius: var(--r-sm); animation: tin var(--t-med) var(--ease); display: flex; gap: 8px; align-items: center; box-shadow: 0 3px 0 #0005; }
+.toast.ok { border-color: var(--good); } .toast.warn { border-color: var(--warn); } .toast.error { border-color: var(--bad); }
+.toast button { margin-left: auto; flex: none; }
+.toast.out { opacity: 0; transform: translateX(20px); transition: all var(--t-med); }
+@keyframes tin { from { transform: translateX(30px); opacity: 0; } }
+#announce { position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 12px); left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); font-weight: 800; padding: 10px 18px; border-radius: var(--r-sm); box-shadow: 0 4px 0 var(--accent-shadow); max-width: min(640px, 90vw); text-align: center; animation: drop var(--t-med) var(--ease); z-index: 3; }
+@keyframes drop { from { transform: translate(-50%, -20px); opacity: 0; } }
+#netstatus { position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 54px); left: 50%; transform: translateX(-50%); background: var(--bad); color: #300; font-weight: 700; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--fs-sm); }
+
+/* Nút tương tác giữa dưới */
+#prompt { position: absolute; left: 50%; bottom: calc(24px + var(--tabbar-h) + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--glass); border: 2px solid var(--accent); border-radius: var(--r-md); padding: 8px 12px 8px 8px; max-width: min(560px, 92vw); text-align: left; animation: rise var(--t-med) var(--ease); box-shadow: 0 0 0 4px #ffcf4a22, var(--shadow); }
+#prompt:hover { background: #2a2540f5; }
+#prompt .key { flex: none; width: 34px; height: 34px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 900; border-radius: var(--r-sm); box-shadow: 0 3px 0 var(--accent-shadow); }
+#prompt .ttl { font-weight: 800; }
+#prompt .sub { font-size: var(--fs-xs); color: var(--muted); }
+#prompt canvas { width: 28px; height: 28px; }
+@keyframes rise { from { transform: translate(-50%, 16px); opacity: 0; } }
+
+/* Chat */
+#chat { position: absolute; left: 12px; bottom: calc(12px + var(--tabbar-h) + var(--safe-b)); width: min(380px, 42vw); background: #0d0b16b8; border: 2px solid var(--line); border-radius: var(--r-md); display: flex; flex-direction: column; overflow: hidden; }
+#chat .tabs { display: flex; border-bottom: 1px solid var(--line); }
+#chat .tabs button { flex: 1; background: none; border: none; padding: 6px; font-size: var(--fs-xs); color: var(--muted); }
+#chat .tabs button[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+#chat .tabs .collapse { flex: 0 0 34px; }
+#chatlog { height: 150px; overflow-y: auto; font-size: var(--fs-sm); padding: 6px 10px; display: flex; flex-direction: column; gap: 3px; }
+#chatlog .m b { color: var(--cyan); }
+#chatlog .m.g b { color: var(--accent); }
+#chatlog .sys { color: var(--muted); font-style: italic; }
+#chatinput { width: 100%; border: none; border-top: 1px solid var(--line); border-radius: 0; background: #0d0b16; }
+#chat.collapsed #chatlog, #chat.collapsed #chatform { display: none; }
+
+/* Minimap */
+#mini { position: absolute; right: 12px; bottom: calc(12px + var(--tabbar-h) + var(--safe-b)); border: 2px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: #10141c; cursor: pointer; box-shadow: var(--shadow); }
+#minimap { display: block; width: 220px; height: auto; }
+.mini-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; }
+.mini-tools button { width: 26px; height: 26px; background: #0d0b16cc; border: 1px solid var(--line); border-radius: var(--r-sm); font-weight: 800; }
+
+/* Thả cảm xúc */
+.reacts { position: absolute; left: 50%; bottom: calc(84px + var(--tabbar-h) + var(--safe-b)); transform: translateX(-50%); display: none; gap: 6px; background: var(--glass); border: 2px solid var(--line); border-radius: var(--r-pill); padding: 6px; }
+.reacts.on { display: flex; }
+.reacts button { width: 40px; height: 40px; font-size: 22px; background: none; border: none; border-radius: 50%; }
+.reacts button:hover { background: var(--surface-3); }
+
+/* Điều khiển cảm ứng */
+#touchzone { position: fixed; left: 0; bottom: 0; width: 55vw; height: 60vh; z-index: 4; display: none; touch-action: none; }
+#joystick { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; background: #ffffff14; border: 2px solid #ffffff40; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--t-fast); }
+#joystick.on { opacity: 1; }
+#joystick .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #ffffffaa; box-shadow: 0 2px 0 #0006; }
+#mobilebar { position: absolute; right: 12px; bottom: calc(var(--tabbar-h) + var(--safe-b) + 150px); display: none; flex-direction: column; gap: 10px; align-items: center; }
+#mobilebar button { width: 48px; height: 48px; border-radius: 50%; background: var(--glass); border: 2px solid var(--line); font-size: 20px; }
+#mobilebar #actbtn { width: 64px; height: 64px; background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 22px; border: none; box-shadow: 0 4px 0 var(--accent-shadow); }
+#mobilebar #actbtn.idle { opacity: .45; }
+
+#tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: var(--safe-b); display: none; background: #1f1b30f5; border-top: 2px solid var(--line); }
+#tabbar button { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; color: var(--muted); }
+#tabbar button i { font-style: normal; font-size: 18px; }
+#tabbar button.on { color: var(--accent); }
+
+/* ---------- Máy tính bảng ---------- */
+@media (max-width: 1100px) {
+  #topbar .nav span { display: none; }
+  .search kbd { display: none; }
+  .live-card { width: 250px; }
+}
+
+/* ---------- Điện thoại ---------- */
+@media (max-width: 720px) {
+  #topbar { gap: var(--sp-2); padding-left: var(--sp-2); padding-right: var(--sp-2); }
+  #topbar .nav, #topbar [data-action="help"] { display: none; }
+  .logo:not(.big) { font-size: 15px; }
+  .search { padding: 5px 10px; }
+  .loc { left: 8px; max-width: 52vw; font-size: var(--fs-xs); padding: 4px 10px; }
+  .live-card { right: 8px; width: 46vw; padding: 6px 8px; }
+  .live-card .sub { display: none; }
+  #toasts { right: 8px; left: 8px; width: auto; top: calc(var(--topbar-h) + var(--safe-t) + 86px); }
+  #chat { left: 8px; right: 84px; width: auto; bottom: calc(10px + var(--tabbar-h) + var(--safe-b)); }
+  #chatlog { height: 96px; }
+  #chat.collapsed { display: none; }
+  .search { display: none; }
+  .online { margin-left: auto; }
+  #mini { left: 8px; right: auto; top: calc(var(--topbar-h) + var(--safe-t) + 48px); bottom: auto; }
+  #minimap { width: 96px; }
+  .mini-tools { display: none; }
+  #tabbar { display: flex; }
+  #prompt { bottom: calc(var(--tabbar-h) + var(--safe-b) + 140px); }
+}
+@media (pointer: coarse) {
+  #touchzone { display: block; }
+  #mobilebar { display: flex; }
+  #prompt .key { display: none; }
+}
+@media (pointer: coarse) and (min-width: 721px) {
+  #mobilebar { bottom: calc(var(--safe-b) + 200px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #chatlog { height: 70px; }
+  #minimap { width: 140px; }
+  .live-card { display: none; }
+}

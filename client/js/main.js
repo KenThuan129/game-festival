@@ -1,217 +1,154 @@
-// Khởi động: màn hình vào, kết nối realtime, vòng lặp game, phím tắt.
-import { me, saveMe, api } from './api.js';
-import { loadSprites, skinPreview } from './sprites.js';
-import { syncClock, clock, stageNow, KIND } from './stage.js';
-import { map, players, state, buildBackground, resize, updateLocal, render, zoomBy, me as myPlayer } from './world.js';
-import * as ui from './ui.js';
-import { zoneAt } from '/shared/map.js';
+// Khởi động PixelCon: tải dữ liệu, dựng thế giới, màn hình vào, kết nối realtime, vòng lặp game, định tuyến hành động.
+import { REACTIONS } from '/shared/config.js';
+import { buildWorld } from '/shared/world/layout.js';
+import { createSchedule } from '/shared/schedule.js';
+import { app, bus } from './core/store.js';
+import { api } from './core/api.js';
+import { net } from './core/net.js';
+import { initInput } from './core/input.js';
+import { $ } from './core/util.js';
+import { loadSprites } from './render/sprites.js';
+import { Renderer } from './render/renderer.js';
+import { initSession, update, sendView, react } from './game/session.js';
+import { modal } from './ui/modal.js';
+import { toast, announce } from './ui/toast.js';
+import { initHud, drawMini } from './ui/hud.js';
+import { initChat, focusChat, toggleChat } from './ui/chat.js';
+import { showJoin } from './ui/join.js';
+import { openPalette } from './ui/palette.js';
+import { openMap } from './ui/bigmap.js';
+import { openStore, openGame, openLibrary } from './ui/store.js';
+import { openEvents, openStage, initReminders } from './ui/events.js';
+import { openForum } from './ui/forum.js';
+import { openHelp, openMore } from './ui/help.js';
 
-const $ = (id) => document.getElementById(id);
-let ws = null, lastSent = 0, pendingMove = false, reconnectDelay = 1000;
+const loadBar = $('#loading .bar i'), loadMsg = $('#loadmsg');
+const progress = (p, msg) => { loadBar.style.width = p + '%'; if (msg) loadMsg.textContent = msg; };
 
-function chatLine(html, cls = '') {
-  const d = document.createElement('div');
-  if (cls) d.className = cls;
-  d.innerHTML = html;
-  const log = $('chatlog');
-  log.appendChild(d);
-  while (log.children.length > 60) log.firstChild.remove();
-  log.scrollTop = log.scrollHeight;
-}
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let renderer;
 
-function send(obj) { if (ws?.readyState === 1) ws.send(JSON.stringify(obj)); }
-
-function connect() {
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  ws.onopen = () => { reconnectDelay = 1000; send({ t: 'join', name: me.name, skin: me.skin }); };
-  ws.onclose = () => {
-    chatLine('Mất kết nối, đang thử lại…', 'sys');
-    setTimeout(connect, reconnectDelay);
-    reconnectDelay = Math.min(10000, reconnectDelay * 2);
-  };
-  ws.onmessage = (ev) => {
-    const m = JSON.parse(ev.data);
-    switch (m.t) {
-      case 'welcome': {
-        state.myId = m.id;
-        syncClock(m.now, m.epoch);
-        players.clear();
-        for (const p of m.players) players.set(p.id, { ...p, rx: p.x, ry: p.y });
-        $('online').textContent = `● ${m.players.length} online`;
-        chatLine('Chào mừng đến PixelCon! Đi tới cửa các tòa nhà studio và bấm E để xem, chơi thử game.', 'sys');
-        break;
-      }
-      case 'join':
-        players.set(m.p.id, { ...m.p, rx: m.p.x, ry: m.p.y });
-        chatLine(`${esc(m.p.name)} vừa vào hội chợ`, 'sys');
-        break;
-      case 'leave': players.delete(m.id); break;
-      case 'online': $('online').textContent = `● ${m.n} online`; break;
-      case 'snap':
-        for (const [id, x, y, dir, mv] of m.p) {
-          const p = players.get(id);
-          if (!p || id === state.myId) continue;
-          p.x = x; p.y = y; p.dir = dir; p.mv = mv;
-        }
-        break;
-      case 'correct': {
-        const p = myPlayer();
-        if (p) { p.x = p.rx = m.x; p.y = p.ry = m.y; }
-        break;
-      }
-      case 'chat': {
-        const p = players.get(m.id);
-        if (p) { p.bubble = m.text; p.bubbleUntil = performance.now() + 5000; }
-        chatLine(`<b>${esc(m.name)}:</b> ${esc(m.text)}`);
-        break;
-      }
-      case 'react': {
-        const p = players.get(m.id);
-        if (p) { p.emote = m.e; p.emoteUntil = performance.now() + 1800; }
-        const mine = myPlayer();
-        if (p && mine && zoneAt(map, p.x, p.y)?.type === 'hall' && zoneAt(map, mine.x, mine.y)?.type === 'hall') ui.hallFloat(m.e);
-        else if (p?.id === state.myId) ui.hallFloat(m.e);
-        break;
-      }
-      case 'toast': ui.toast(m.text); break;
-      case 'announce': {
-        const a = $('announce');
-        a.textContent = '📣 ' + m.text;
-        a.classList.remove('hidden');
-        clearTimeout(a._t);
-        a._t = setTimeout(() => a.classList.add('hidden'), 8000);
-        chatLine('📣 ' + esc(m.text), 'sys');
-        break;
-      }
-      case 'full': chatLine('Server đang đầy, thử lại sau nhé.', 'sys'); break;
-    }
-  };
-}
-
-function react(e) { send({ t: 'react', e }); }
-ui.setReactSender(react);
-
-// ---------- Tương tác theo khu vực ----------
-function interact() {
-  const z = state.zone;
-  if (!z) return;
-  if (z.type === 'booth') {
-    const g = state.games.find((x) => x.slot === z.slot);
-    if (g) ui.openGame(g.id, true);
-  } else if (z.type === 'store') ui.openStore();
-  else if (z.type === 'forum') ui.openForum();
-  else if (z.type === 'hall') ui.openHall();
-  else if (z.type === 'lounge') { $('chatinput').focus(); }
-}
-
-function zoneHint() {
-  const z = state.zone, el = $('zonehint');
-  if (!z || ui.isOpen()) return el.classList.add('hidden');
-  let text = '';
-  if (z.type === 'booth') {
-    const g = state.games.find((x) => x.slot === z.slot);
-    text = g ? `Studio ${z.slot + 1}: <b>${esc(g.title)}</b> · ${esc(g.studio)} · <b>E</b> xem & chơi thử` : '';
-  } else if (z.type === 'store') text = 'Pixel Mall: <b>E</b> mở Game Store';
-  else if (z.type === 'forum') text = '<b>E</b> mở Diễn đàn';
-  else if (z.type === 'hall') text = 'PixelCon Hall: <b>E</b> xem sân khấu trực tiếp · phím <b>1-6</b> để reaction';
-  else if (z.type === 'lounge') text = 'Dev Lounge: <b>E</b> để chat với mọi người';
-  el.innerHTML = text;
-  el.classList.toggle('hidden', !text);
-}
-
-function miniLive() {
-  const s = stageNow(), el = $('minilive');
-  if (!s) return;
-  el.classList.remove('hidden');
-  let line = s.headline;
-  if (s.seg.type === 'awards' && s.revealed) line = '🏆 ' + (state.games.find((g) => g.id === s.category.winner)?.title || '');
-  el.innerHTML = `<span class="live">● LIVE</span> · ${KIND[s.seg.type]} · <span class="muted">Hội trường</span>
-    <div class="ttl">${esc(s.seg.title)}</div><div class="muted">${esc(line)}</div>
-    <div class="bar"><i style="width:${s.progress * 100}%"></i></div>`;
-}
-
-// ---------- Vòng lặp ----------
-let last = performance.now();
-function loop(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
-  if (updateLocal(dt)) pendingMove = true;
-  if (pendingMove && now - lastSent > 60) {
-    const p = myPlayer();
-    if (p) send({ t: 'move', x: p.x, y: p.y, dir: p.dir, mv: p.mv });
-    lastSent = now; pendingMove = false;
+async function boot() {
+  progress(10, 'Đang tải dữ liệu hội chợ…');
+  const [meta, rows, events] = await Promise.all([api('/meta'), api('/booths'), api('/events'), loadSprites()]);
+  app.meta = meta;
+  app.clock.offset = meta.now - Date.now();
+  progress(45, 'Đang dựng bản đồ…');
+  app.world = buildWorld(meta.layout);
+  app.schedule = createSchedule({ events, ...meta.schedule });
+  for (const [slot, id, title, studio, color, sheet, idx, district] of rows) {
+    const b = { slot, id, title, studio, color, icon: [sheet, idx], district };
+    app.booths[slot] = b;
+    app.boothById.set(id, b);
   }
-  render(now, dt);
+  progress(70, 'Đang vẽ khu phố…');
+  await new Promise(requestAnimationFrame);
+  renderer = new Renderer($('#game'), app.world);
+  renderer.warmup(app.world.spawn.x, app.world.spawn.y);
+  progress(100, 'Sẵn sàng!');
   requestAnimationFrame(loop);
+  setTimeout(() => $('#loading').classList.add('done'), 150);
+
+  await showJoin();
+  start();
 }
 
-// ---------- Phím ----------
-addEventListener('keydown', (e) => {
-  const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
-  if (e.key === 'Escape') {
-    if (ui.isOpen()) ui.close();
-    document.activeElement?.blur();
-    return;
-  }
-  if (typing || ui.isOpen() || !$('join').classList.contains('hidden')) return;
-  if (e.key === 'Enter') { e.preventDefault(); $('chatinput').focus(); state.keys.clear(); return; }
-  if (e.code === 'KeyE') return interact();
-  if (e.key === '+' || e.key === '=') return zoomBy(1);
-  if (e.key === '-') return zoomBy(-1);
-  if (/^Digit[1-6]$/.test(e.code)) return react(ui.REACTS[+e.code.slice(5) - 1]);
-  state.keys.add(e.code);
-  if (e.code.startsWith('Arrow')) e.preventDefault();
-});
-addEventListener('keyup', (e) => state.keys.delete(e.code));
-addEventListener('blur', () => state.keys.clear());
-addEventListener('resize', resize);
-document.getElementById('game').addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+function start() {
+  initSession();
+  initInput();
+  initHud();
+  initChat();
+  initReminders();
+  setupReacts();
+  wireActions();
+  bus.on('welcome', () => sendView(renderer.view.w, renderer.view.h));
+  bus.on('toast', (t) => toast(t.text, t.kind));
+  bus.on('announce', announce);
+  bus.on('msg:E', (m) => {
+    if (m.code === 'version') toast('PixelCon vừa cập nhật phiên bản mới.', 'warn', { action: { label: 'Tải lại', fn: () => location.reload() }, ms: 60000 });
+    if (m.code === 'full') toast('Hội chợ đang đầy người, vui lòng thử lại sau ít phút.', 'error', { ms: 15000 });
+  });
+  addEventListener('resize', onResize);
+  net.connect();
+  api('/me').then((m) => { app.library.wishlist = new Set(m.wishlist); app.library.library = new Set(m.library); }).catch(() => {});
+}
 
-$('chatform').onsubmit = (e) => {
-  e.preventDefault();
-  const v = $('chatinput').value.trim();
-  if (v) send({ t: 'chat', text: v });
-  $('chatinput').value = '';
-  $('chatinput').blur();
+let resizeT;
+function onResize() {
+  renderer.resize();
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => sendView(renderer.view.w, renderer.view.h), 200);
+}
+
+function setupReacts() {
+  const box = $('#reacts');
+  REACTIONS.forEach((e, i) => {
+    const b = document.createElement('button');
+    b.textContent = e; b.title = `Thả cảm xúc (${i + 1})`;
+    b.onclick = () => { react(i); box.classList.remove('on'); };
+    box.append(b);
+  });
+}
+
+// Tương tác theo vùng đang đứng.
+function interact() {
+  const z = app.zone;
+  if (!z) { toast('Đi tới trước cửa booth, sân khấu hoặc cửa hàng để tương tác. Nhấn M để xem bản đồ.'); return; }
+  switch (z.type) {
+    case 'booth': { const b = app.booths[z.slot]; if (b) openGame(b.id); break; }
+    case 'stage': openStage(z.stage); break;
+    case 'store': openStore(); break;
+    case 'forum': openForum(); break;
+    case 'lounge': openForum({ cat: 'devlog' }); break;
+    case 'info': openHelp(); break;
+  }
+}
+
+const ACTIONS = {
+  interact: () => (modal.isOpen ? null : interact()),
+  map: () => modal.toggle('map', openMap),
+  events: () => modal.toggle('events', () => openEvents()),
+  store: () => modal.toggle('store', () => openStore()),
+  forum: () => modal.toggle('forum', () => openForum()),
+  library: () => modal.toggle('library', openLibrary),
+  search: () => modal.toggle('search', () => openPalette()),
+  help: () => modal.toggle('help', openHelp),
+  more: () => modal.toggle('more', openMore),
+  chat: () => (innerWidth <= 720 ? toggleChat() : focusChat()),
+  reacts: () => $('#reacts').classList.toggle('on'),
+  zoomIn: () => { renderer.zoomBy(1); onResize(); },
+  zoomOut: () => { renderer.zoomBy(-1); onResize(); },
+  escape: () => {
+    if (modal.isOpen) modal.back();
+    else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    else $('#reacts').classList.remove('on');
+  },
 };
 
-document.querySelectorAll('[data-open]').forEach((b) => {
-  b.onclick = () => ({ hall: ui.openHall, store: () => ui.openStore(), forum: () => ui.openForum(), library: ui.openLibrary }[b.dataset.open]());
-});
-$('minilive').onclick = () => ui.openHall();
-
-// ---------- Màn hình vào ----------
-async function boot() {
-  await loadSprites();
-  const [meta, games] = await Promise.all([api('/meta'), api('/games')]);
-  clock.stage = meta.stage;
-  syncClock(meta.now, meta.epoch);
-  ui.setCategories(meta.categories);
-  state.games = games;
-  buildBackground();
-  resize();
-  requestAnimationFrame(loop);
-
-  const skins = $('skins');
-  for (let i = 0; i < 5; i++) {
-    const c = skinPreview(i);
-    c.classList.toggle('on', i === me.skin);
-    c.onclick = () => { me.skin = i; skins.querySelectorAll('canvas').forEach((x, j) => x.classList.toggle('on', j === i)); };
-    skins.appendChild(c);
-  }
-  $('name').value = me.name;
-  const enter = () => {
-    me.name = $('name').value.trim().slice(0, 16) || 'Khách' + Math.floor(Math.random() * 1000);
-    saveMe();
-    $('join').classList.add('hidden');
-    ['topbar', 'chat', 'help', 'minimap'].forEach((id) => $(id).classList.remove('hidden'));
-    connect();
-    setInterval(() => { zoneHint(); miniLive(); }, 200);
-  };
-  $('enter').onclick = enter;
-  $('name').onkeydown = (e) => { if (e.key === 'Enter') enter(); };
-  $('name').focus();
+function wireActions() {
+  bus.on('action', (a) => {
+    if (a.startsWith('react:')) return react(+a.slice(6));
+    ACTIONS[a]?.();
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    e.preventDefault();
+    bus.emit('action', el.dataset.action);
+  });
 }
 
-boot().catch((e) => { document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;position:fixed;top:0">${esc(e.stack || e)}</pre>`); });
+let last = performance.now(), miniT = 0;
+function loop(t) {
+  const dt = Math.min(0.1, (t - last) / 1000);
+  last = t;
+  if (app.myId) update(dt);
+  renderer.frame(t, dt);
+  if (app.myId && t - miniT > 200) { miniT = t; drawMini(renderer.view); }
+  requestAnimationFrame(loop);
+}
+
+boot().catch((e) => {
+  console.error(e);
+  progress(100, 'Không tải được PixelCon: ' + e.message + '. Hãy tải lại trang.');
+  $('#loading .bar i').style.background = 'var(--bad)';
+});

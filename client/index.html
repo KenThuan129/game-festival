@@ -2,50 +2,104 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#14121f">
+  <meta name="description" content="PixelCon: hội chợ game pixel trực tuyến. Dạo phố, chơi thử demo, xem sự kiện trực tiếp, mua game và thảo luận cùng cộng đồng.">
   <title>PixelCon · Hội chợ game pixel</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/hud.css">
+  <link rel="stylesheet" href="/css/panels.css">
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <canvas id="game" aria-label="Bản đồ hội chợ PixelCon"></canvas>
+  <div id="touchzone" aria-hidden="true"></div>
+  <div id="joystick" aria-hidden="true"><div class="knob"></div></div>
 
-  <header id="topbar" class="hidden">
-    <div class="logo">PIXEL<span>CON</span></div>
-    <nav>
-      <button data-open="hall">🎤 Hội trường</button>
-      <button data-open="store">🛒 Store</button>
-      <button data-open="forum">💬 Diễn đàn</button>
-      <button data-open="library">📚 Thư viện</button>
+  <div id="hud" hidden>
+    <header id="topbar">
+      <div class="logo" aria-label="PixelCon">PIXEL<span>CON</span></div>
+      <nav class="nav" aria-label="Điều hướng chính">
+        <button data-action="map" title="Bản đồ (M)"><i>🗺️</i><span>Bản đồ</span></button>
+        <button data-action="events" title="Sự kiện (J)"><i>🎤</i><span>Sự kiện</span></button>
+        <button data-action="store" title="Store (B)"><i>🛒</i><span>Store</span></button>
+        <button data-action="forum" title="Diễn đàn (F)"><i>💬</i><span>Diễn đàn</span></button>
+        <button data-action="library" title="Thư viện (L)"><i>📚</i><span>Thư viện</span></button>
+      </nav>
+      <button id="searchbtn" data-action="search" class="search" title="Tìm kiếm (Ctrl+K)"><i>🔍</i><span>Tìm booth, game, sự kiện…</span><kbd>Ctrl K</kbd></button>
+      <div id="online" class="online" aria-live="polite">● 0</div>
+      <button class="iconbtn" data-action="help" title="Hướng dẫn (H)" aria-label="Hướng dẫn">?</button>
+    </header>
+
+    <div id="loc" class="chip loc" aria-live="polite"></div>
+    <button id="live" class="live-card" data-action="events" aria-label="Sự kiện đang diễn ra"></button>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="announce" role="status" hidden></div>
+    <div id="netstatus" hidden>Đang kết nối lại…</div>
+
+    <button id="prompt" hidden></button>
+
+    <section id="chat" aria-label="Trò chuyện">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-ch="near" aria-selected="true">Gần đây</button>
+        <button role="tab" data-ch="global" aria-selected="false">Toàn server</button>
+        <button class="collapse" aria-label="Thu gọn chat">–</button>
+      </div>
+      <div id="chatlog" role="log"></div>
+      <form id="chatform"><input id="chatinput" maxlength="160" placeholder="Enter để chat…" autocomplete="off" enterkeyhint="send"></form>
+    </section>
+
+    <div id="mini" title="Mở bản đồ (M)">
+      <canvas id="minimap"></canvas>
+      <div class="mini-tools">
+        <button data-action="zoomOut" aria-label="Thu nhỏ">−</button>
+        <button data-action="zoomIn" aria-label="Phóng to">+</button>
+      </div>
+    </div>
+
+    <div id="reacts" class="reacts" aria-label="Thả cảm xúc"></div>
+
+    <div id="mobilebar">
+      <button data-action="chat" aria-label="Chat">💬</button>
+      <button data-action="reacts" aria-label="Cảm xúc">😊</button>
+      <button id="actbtn" data-action="interact" aria-label="Tương tác">E</button>
+    </div>
+
+    <nav id="tabbar" aria-label="Điều hướng">
+      <button data-action="map"><i>🗺️</i><span>Bản đồ</span></button>
+      <button data-action="events"><i>🎤</i><span>Sự kiện</span></button>
+      <button data-action="search"><i>🔍</i><span>Tìm</span></button>
+      <button data-action="store"><i>🛒</i><span>Store</span></button>
+      <button data-action="more"><i>☰</i><span>Thêm</span></button>
     </nav>
-    <div id="online">● 0 online</div>
-  </header>
-
-  <div id="zonehint" class="hidden"></div>
-  <div id="minilive" class="hidden"></div>
-  <div id="toasts"></div>
-  <div id="announce" class="hidden"></div>
-
-  <div id="chat" class="hidden">
-    <div id="chatlog"></div>
-    <form id="chatform"><input id="chatinput" maxlength="160" placeholder="Enter để chat…" autocomplete="off"></form>
   </div>
 
-  <canvas id="minimap" class="hidden"></canvas>
-  <div id="help" class="hidden">WASD/↑↓←→ di chuyển · E tương tác · Enter chat · 1-6 reaction · Cuộn chuột / +− zoom · Esc đóng</div>
-
-  <div id="modal" class="hidden"><div id="panel"><button id="close" title="Đóng (Esc)">✕</button><div id="panelbody"></div></div></div>
-
-  <div id="join">
-    <div class="joinbox">
-      <div class="logo big">PIXEL<span>CON</span></div>
-      <p class="tag">Hội chợ game pixel · Nơi tôn vinh game và những người làm game</p>
-      <label>Tên của bạn <input id="name" maxlength="16" placeholder="VD: Thuận"></label>
-      <div>Chọn nhân vật</div>
-      <div id="skins"></div>
-      <button id="enter" class="primary">Vào hội chợ ▶</button>
-      <p class="small">Đồ hoạ: Kenney (CC0)</p>
+  <div id="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modaltitle">
+      <header class="sheet-head">
+        <button class="iconbtn back" aria-label="Quay lại" hidden>←</button>
+        <h2 id="modaltitle"></h2>
+        <button class="iconbtn close" aria-label="Đóng (Esc)">✕</button>
+      </header>
+      <div class="sheet-body"></div>
     </div>
   </div>
+
+  <div id="join" hidden>
+    <form class="joinbox" id="joinform">
+      <div class="logo big">PIXEL<span>CON</span></div>
+      <p class="tag">Hội chợ game pixel · Nơi tôn vinh game và những người làm game</p>
+      <div class="stats" id="joinstats"></div>
+      <label>Tên hiển thị<input id="name" maxlength="16" placeholder="VD: Thuận" autocomplete="nickname" required></label>
+      <fieldset><legend>Chọn nhân vật</legend><div id="skins" role="radiogroup"></div></fieldset>
+      <button class="primary big" type="submit">Vào hội chợ ▶</button>
+      <p class="small">Đồ hoạ nhân vật: Kenney (CC0)</p>
+    </form>
+  </div>
+
+  <div id="loading"><div class="logo big">PIXEL<span>CON</span></div><div class="bar"><i></i></div><p id="loadmsg">Đang tải…</p></div>
 
   <script type="module" src="/js/main.js"></script>
 </body>

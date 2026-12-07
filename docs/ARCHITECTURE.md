@@ -1,44 +1,70 @@
-# Stack khuyến nghị cho PixelCon bản production
+# Kiến trúc PixelCon
 
-Mục tiêu: một thế giới 2D nhiều người online cùng lúc, kèm store, diễn đàn, sự kiện trực tiếp và nhiều hệ thống live service. Khuyến nghị tách làm 3 lớp, mỗi lớp dùng công cụ mạnh nhất cho việc của nó.
+## Tổng quan
 
-## 1. Client game: Phaser 4 + TypeScript (Vite)
+```
+shared/   Logic dùng chung client + server (một nguồn sự thật)
+  config.js        hằng số: kích thước thế giới, tốc độ, mạng, giới hạn
+  protocol.js      mã tin nhắn WebSocket + PROTOCOL_VERSION
+  districts.js     10 khu phố, điểm mốc, 4 sân khấu
+  schedule.js      lịch sự kiện tất định theo đồng hồ server
+  world/layout.js  sinh bản đồ tất định từ seed + số booth mỗi khu; va chạm, vùng, điểm dịch chuyển
+  world/spatial.js lưới không gian để truy vấn nhanh
+server/
+  index.js         ghép mọi thứ: HTTP, static, API, WebSocket
+  config.js        đọc biến môi trường
+  lib/             log JSON, rate limit, tiện ích HTTP + header bảo mật
+  http/            router, static (nén br/gzip sẵn, ETag)
+  api/routes.js    toàn bộ REST API
+  services/        catalog (tìm kiếm, phân trang), users, forum, world
+  data/            JsonStore + dữ liệu mẫu
+  realtime/        ws.js (RFC 6455), room.js (phòng, AOI, chống gian lận)
+client/
+  index.html, css/ (tokens → base → hud → panels), manifest
+  js/core/         store (trạng thái + bus), api, net, input, util
+  js/render/       renderer, chunk cache, painter, overview, sprites
+  js/game/         session (dự đoán, nội suy), effects, ambient (xe, người qua đường)
+  js/ui/           modal, toast, hud, chat, join, palette, bigmap, store, events, forum, help, minigames, nav
+test/              node --test
+tools/loadtest.mjs giả lập N người chơi
+```
 
-- Phaser 4 đã ra bản ổn định (4.0 "Caladan", hiện đã có 4.1/4.2), renderer WebGL mới, nhanh hơn Phaser 3 khi vẽ nhiều sprite, vẫn giữ API quen thuộc của Phaser 3.
-- Có sẵn tilemap (đọc file Tiled), camera, animation, input, âm thanh: đúng những gì một thế giới top-down pixel cần.
-- Phương án thay thế: PixiJS 8 nếu muốn tự viết engine nhẹ hơn; Godot 4 export web nếu đội quen Godot, nhưng bản web nặng và khó gắn UI web (store, diễn đàn) hơn.
+Quy tắc: client và server dùng chung `shared/` qua đường dẫn `/shared/...`, nên bản đồ, va chạm, lịch sự kiện luôn khớp nhau mà không phải gửi qua mạng. Server chỉ gửi `layout` (seed + số booth mỗi khu, vài trăm byte) và client tự dựng thế giới.
 
-## 2. Realtime: Colyseus (Node.js + TypeScript)
+## Mở rộng tới 1000 người
 
-- Framework multiplayer authoritative cho web, bản mới nhất là 0.18.
-- Có sẵn room, matchmaking, đồng bộ state dạng delta (`@colyseus/schema`), reconnect, scale ngang bằng Redis presence + driver, có Colyseus Cloud nếu không muốn tự vận hành.
-- Mỗi khu (hội trường, expo, từng phòng chơi demo multiplayer) là một room; một hội chợ đông người thì chia "instance" (shard) 100-200 người mỗi room, có thể nhảy giữa các instance.
-- Phương án thay thế: Nakama (Go, có sẵn social, leaderboard, party, chat, mạnh cho live ops nhưng nặng hơn), hoặc SpacetimeDB nếu muốn DB và server logic gộp một.
+- **Vùng nhìn thấy (AOI):** server chia thế giới thành ô 256 px; mỗi người chỉ nhận người chơi trong khung nhìn của mình (+ lề), tìm từ gần ra xa, tối đa 40–120 người tuỳ tải.
+- **Snapshot dạng delta:** mỗi tick chỉ gửi người mới xuất hiện (`a`), người đã di chuyển (`u`), người rời đi (`r`). Chuỗi JSON của từng người được cache và dùng lại cho mọi người nhận trong cùng tick.
+- **Chống nghẽn:** khi bộ đệm socket đầy, snapshot bị bỏ qua (gửi lại ở tick sau), quá 4 MB thì ngắt kết nối. Khi đông, snapshot được chia lượt (stagger) để mỗi tick không quá tải.
+- **Server có thẩm quyền:** kiểm tra tốc độ, va chạm, thời gian hồi dịch chuyển, giới hạn chat/cảm xúc bằng token bucket; chat toàn server 1 tin / 6 giây.
+- **REST phân trang:** store, thư viện, diễn đàn trả từng trang (tối đa 60). Danh sách booth gọn cho bản đồ có ETag (304 khi không đổi).
+- **Static:** nén sẵn brotli/gzip khi khởi động, ETag, header bảo mật (CSP chặn script ngoài).
 
-## 3. Nền web, store, diễn đàn, tài khoản: Next.js + PostgreSQL + Redis
+Đo được (1000 bot dồn cùng một chỗ, trường hợp xấu nhất): tick 20–40 ms trên ngân sách 66 ms, RAM ~175 MB, 0 lỗi. Client ở giữa 950 người: 60 FPS, ~73 người hiển thị.
 
-- Next.js (App Router) cho các trang cần SEO: trang game, trang dev, bài diễn đàn, kết quả trao giải.
-- PostgreSQL (qua Prisma hoặc Drizzle) cho tài khoản, thư viện, đơn hàng, review, diễn đàn.
-- Redis cho cache, leaderboard (sorted set), pub/sub thông báo toàn server, rate limit.
-- Auth: Auth.js hoặc Clerk; thanh toán: Stripe, và cổng nội địa (MoMo, VNPay) cho Việt Nam.
-- Video hội trường: LiveKit hoặc Cloudflare Stream cho talk trực tiếp thật; demo game nhúng iframe WebGL/WASM từ CDN.
+## Hiệu năng client
 
-## Ánh xạ từ MVP sang production
+- Bản đồ vẽ sẵn theo chunk 512 px (lớp nền + lớp tán cây phủ trên người), cache LRU 48 chunk, mỗi khung hình chỉ vẽ thêm trong 6 ms, chunk xung quanh được vẽ trước.
+- Chữ (biển hiệu, tên) vẽ ở độ phân giải màn hình và cache thành ảnh; khi đông chỉ hiện tên người ở gần.
+- Zoom theo số nguyên, DPR tối đa 2 để ảnh pixel sắc nét mà không tốn GPU trên màn hình 3x.
+- Dự đoán di chuyển phía client, nội suy người khác, gửi vị trí 15 lần/giây.
 
-| MVP (file này) | Production |
-| --- | --- |
-| `server/ws.js` + `server/realtime.js` | Colyseus Room + Schema state, Redis presence |
-| `shared/map.js` | Map vẽ bằng Tiled, Phaser và Colyseus cùng đọc một file JSON |
-| `client/js/world.js` | Phaser Scene (tilemap, sprite, camera) |
-| `client/js/ui.js` | Các trang Next.js (store, diễn đàn) + overlay React trong game |
-| `server/db.js` (JSON) | PostgreSQL + Prisma/Drizzle |
-| `stage.js` (lịch sân khấu vòng lặp) | Bảng sự kiện trong DB + công cụ admin điều khiển sân khấu trực tiếp |
-| `/api/admin/announce` | Live-ops dashboard, feature flag, lịch event theo mùa |
+## UI/UX
 
-## Thứ tự nâng cấp đề xuất
+- Định vị: tìm kiếm nhanh (Ctrl+K) cho booth, game, sự kiện, khu phố; bản đồ lớn kéo/zoom/chạm để chỉ đường; mũi tên vàng dẫn đường; "Tới ngay" để dịch chuyển; minimap; chip vị trí hiện tại.
+- Sự kiện: thẻ LIVE luôn hiện, lịch 4 sân khấu, nhắc lịch 1 phút trước (lưu trên máy), xem trực tiếp có công bố người thắng giải.
+- Responsive: máy tính (thanh nav trên), máy tính bảng (nav rút gọn icon), điện thoại (sheet toàn màn hình + thanh tab dưới, cần điều khiển ảo, nút E lớn), màn hình ngang thấp, safe area của iPhone, `prefers-reduced-motion`.
+- Bàn phím: mọi bảng có phím tắt, Esc lùi một bước, focus được giữ trong modal.
 
-1. Chuyển client sang Phaser 4 + Vite, giữ nguyên giao thức tin nhắn.
-2. Thay realtime bằng Colyseus, dùng lại `shared/map.js` để kiểm tra va chạm phía server.
-3. Đưa store, diễn đàn, tài khoản lên Next.js + Postgres; game client gọi chung API.
-4. Thêm Redis, chia instance, đo tải (mục tiêu ban đầu: 200 người/room, 15-20 tick/giây).
-5. Live ops: lịch sự kiện, công cụ cho dev đăng booth và demo, kiểm duyệt diễn đàn, analytics.
+## Thêm tính năng mới
+
+- Bảng mới: tạo `client/js/ui/<tên>.js` xuất hàm `open...()` dùng `modal.open(title, render, { key })`, thêm vào `ACTIONS` trong `main.js` và (nếu cần) phím tắt trong `core/input.js`.
+- Tin nhắn realtime mới: thêm mã vào `shared/protocol.js`, tăng `PROTOCOL_VERSION` nếu thay đổi không tương thích (client cũ sẽ được nhắc tải lại), xử lý trong `server/realtime/room.js` và `client/js/game/session.js`.
+- API mới: khai báo trong `server/api/routes.js`, logic trong `server/services/`.
+
+## Khi cần vượt 1000 người
+
+1. Chạy nhiều tiến trình, mỗi tiến trình một "instance" của hội chợ (1000 người/instance), cân bằng tải theo phiên dính (sticky) ở `/ws`.
+2. Chuyển `JsonStore` sang PostgreSQL (người dùng, đánh giá, diễn đàn) và Redis (bảng xếp hạng, pub/sub thông báo toàn cục giữa các instance).
+3. Thêm đăng nhập (hiện định danh bằng UUID lưu trên trình duyệt) và thanh toán thật.
+4. Khi cần engine lớn hơn: client Phaser 4 + realtime Colyseus vẫn dùng lại được `shared/` (bản đồ, lịch, giao thức).

@@ -1,0 +1,45 @@
+/* Design tokens: màu, khoảng cách, bo góc, chữ, chuyển động. Đổi giao diện chỉ cần sửa ở đây. */
+:root {
+  --bg: #14121f;
+  --surface: #1f1b30;
+  --surface-2: #2a2540;
+  --surface-3: #352f52;
+  --line: #3d3660;
+  --line-strong: #5a5190;
+  --text: #f1ecff;
+  --muted: #a59dc4;
+  --accent: #ffcf4a;
+  --accent-ink: #2a1b00;
+  --accent-shadow: #a3561b;
+  --cyan: #38e1ff;
+  --pink: #ff4fb4;
+  --good: #6ee7a0;
+  --warn: #ffb02e;
+  --bad: #ff7a7a;
+  --live: #ff5d5d;
+
+  --font: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 14px; --fs-lg: 18px; --fs-xl: 24px;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --r-sm: 4px; --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+
+  --shadow: 0 6px 0 #0007;
+  --glass: rgba(24, 21, 38, 0.86);
+  --t-fast: 120ms; --t-med: 220ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --topbar-h: 52px;
+  --tabbar-h: 0px;
+}
+
+@media (max-width: 720px) {
+  :root { --topbar-h: 46px; --tabbar-h: 58px; --fs-md: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-med: 0ms; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

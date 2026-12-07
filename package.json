@@ -1,12 +1,14 @@
 {
   "name": "pixelcon",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "PixelCon: hội chợ game pixel top-down 2D, có store, diễn đàn, hội trường và multiplayer",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22" },
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js",
+    "loadtest": "node tools/loadtest.mjs 1000 ws://localhost:3000/ws 30"
   }
 }

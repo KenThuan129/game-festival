@@ -1,53 +1,61 @@
-# PixelCon · Hội chợ game pixel top-down 2D
+# PixelCon · Hội chợ game pixel trực tuyến
 
-Một "thiên đường game" trên web: đi bộ trong hội chợ pixel, ghé booth để tìm hiểu và chơi thử game, xem talk / công bố / lễ trao giải trực tiếp ở hội trường, mua game ở Store, và thảo luận trên Diễn đàn. Mọi người online cùng lúc nhìn thấy nhau, chat và thả reaction.
+Thành phố pixel top-down nơi người chơi dạo phố, ghé hơn 500 booth game, chơi thử demo, xem 60 sự kiện trực tiếp trên 4 sân khấu, mua game ở Pixel Mall và thảo luận trên diễn đàn. Tối đa 1000 người online cùng lúc trên một tiến trình Node.
 
-## Chạy thử
+## Chạy
 
-Cần Node.js 18 trở lên. Không cần `npm install`: bản MVP không dùng thư viện ngoài.
-
-```bash
-npm start          # hoặc: node server/index.js
-# mở http://localhost:3000
-```
-
-Mở 2 tab (hoặc 2 máy cùng mạng LAN, vào `http://<ip-máy>:3000`) để thấy multiplayer.
-
-Biến môi trường: `PORT` (mặc định 3000), `ADMIN_TOKEN` (mặc định `pixelcon-admin`), `DB_FILE` (mặc định `data/db.json`).
-
-Gửi thông báo nổi lên màn hình mọi người đang online:
+Cần Node.js 22+. Không có dependency ngoài, không cần `npm install`.
 
 ```bash
-curl -X POST localhost:3000/api/admin/announce -H 'content-type: application/json' \
-  -d '{"token":"pixelcon-admin","text":"Lễ trao giải bắt đầu sau 5 phút!"}'
+npm start            # http://localhost:3000
+npm run dev          # tự khởi động lại khi sửa server
+npm test             # 14 test: bản đồ, lịch, REST API, WebSocket
+npm run loadtest     # 1000 bot giả lập (chạy khi server đang bật)
 ```
+
+Cấu hình qua biến môi trường, xem `.env.example`.
+
+## Deploy
+
+**Docker (khuyến nghị):**
+
+```bash
+docker build -t pixelcon .
+docker run -d -p 3000:3000 -v pixelcon-data:/data -e ADMIN_TOKEN=<chuỗi-bí-mật> pixelcon
+```
+
+**Hosting Node (Render, Railway, Fly.io, VPS):** lệnh chạy `node server/index.js`, đặt `NODE_ENV=production`, `ADMIN_TOKEN`, `TRUST_PROXY=1`, và gắn ổ đĩa bền vững vào `DATA_DIR`.
+
+Lưu ý khi deploy:
+
+- Chạy **một** tiến trình (thế giới và người chơi nằm trong bộ nhớ). Máy 1 vCPU, 512 MB RAM đủ cho 1000 người (đo được: tick ~25 ms / 66 ms, RAM ~175 MB).
+- Reverse proxy phải cho phép WebSocket ở đường dẫn `/ws` (Nginx: `proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`, `proxy_read_timeout 120s`).
+- Băng thông: 1000 người đứng dồn một chỗ tiêu tốn khoảng 20 MB/s ra. Khi đi tản ra các khu phố, mức này giảm mạnh nhờ chỉ gửi người trong tầm nhìn.
+- Health check: `GET /api/health`.
+- Gửi thông báo tới mọi người đang online:
+
+```bash
+curl -X POST https://<domain>/api/admin/announce -H "authorization: Bearer $ADMIN_TOKEN" \
+  -H 'content-type: application/json' -d '{"text":"Lễ trao giải bắt đầu sau 5 phút!"}'
+```
+
+## Dữ liệu
+
+- Game: tự sinh (hư cấu) theo `BOOTH_COUNT`. Dùng dữ liệu thật bằng cách đặt `data/catalog.json` (mảng game cùng cấu trúc với `server/data/seed/catalog.js`).
+- Sự kiện: `server/data/seed/events.js` (60 sự kiện, 4 sân khấu). `SCHEDULE_MODE=daily` để chạy theo giờ thật từ `DAY_START_MIN` mỗi ngày.
+- Người dùng, đánh giá, diễn đàn, điểm demo: `DATA_DIR/db.json` (ghi gộp, ghi nguyên tử).
 
 ## Điều khiển
 
 | Phím | Tác dụng |
 | --- | --- |
-| WASD / mũi tên | Di chuyển |
-| E | Tương tác với khu đang đứng (booth, store, diễn đàn, hội trường) |
-| Enter | Chat (hiện bong bóng trên đầu nhân vật) |
-| 1-6 | Reaction 👏🔥❤️😂🎉😮 |
-| Esc | Đóng bảng |
+| WASD / mũi tên, Shift | Đi, chạy nhanh |
+| E | Vào booth / sân khấu / cửa hàng đang đứng trước |
+| Ctrl+K hoặc / | Tìm booth, game, sự kiện, khu phố (Chỉ đường hoặc Tới ngay) |
+| M · J · B · F · L | Bản đồ · Sự kiện · Store · Diễn đàn · Thư viện |
+| Enter · 1-6 | Chat · thả cảm xúc |
+| + / − · Esc · H | Zoom · đóng bảng · hướng dẫn |
 
-## Có gì trong bản MVP
+Điện thoại: kéo nửa trái màn hình để đi, nút E để tương tác, thanh tab dưới để mở bản đồ, sự kiện, tìm kiếm, store.
 
-- **Bản đồ hội chợ**: 8 booth game, Hội trường chính có sân khấu và màn hình LIVE, Game Store, khu Diễn đàn, Dev Lounge, cổng vào.
-- **Booth**: thông tin game, lời nhắn của dev, đánh giá, wishlist, nhận vào thư viện, **chơi thử demo 30 giây** (3 kiểu: hứng đồ, né vật cản, rắn săn đá quý) và **bảng xếp hạng** chung.
-- **Hội trường**: lịch sân khấu chạy vòng lặp đồng bộ theo đồng hồ server (talk, công bố, lễ trao giải có màn công bố người thắng). Ai vào lúc nào cũng thấy cùng một khoảnh khắc.
-- **Store**: game nổi bật, tìm kiếm, lọc theo thể loại, sắp xếp, giá và giảm giá, thư viện và wishlist.
-- **Diễn đàn**: chuyên mục, tạo chủ đề, trả lời, upvote.
-- **Live service**: multiplayer realtime qua WebSocket, chat, reaction, toast khi ai đó lập kỷ lục hoặc mở chủ đề mới, thông báo admin. Server kiểm tra tốc độ và va chạm, kéo người chơi về nếu di chuyển bất thường.
-
-## Cấu trúc
-
-```
-server/   index.js (HTTP + REST API), realtime.js (phòng realtime), ws.js (WebSocket), db.js, seed.js
-shared/   map.js: bản đồ dùng chung cho client và server
-client/   index.html, style.css, js/ (world, ui, minigames, stage, sprites, api, main), assets/ (Kenney)
-docs/     ARCHITECTURE.md: stack khuyến nghị cho bản production
-```
-
-Game, studio và diễn giả trong dữ liệu mẫu đều là hư cấu. Đồ hoạ từ Kenney Pixel Platformer và các bản mở rộng (CC0).
+Kiến trúc chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Đồ hoạ nhân vật và icon: Kenney (CC0). Mọi game, studio, diễn giả trong dữ liệu mẫu đều là hư cấu.
