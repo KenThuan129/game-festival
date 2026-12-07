@@ -1,6 +1,6 @@
 // Pixel Mall: danh sách game phân trang + cuộn vô hạn, lọc theo khu/thể loại, chi tiết game, thư viện.
-import { DISTRICTS, districtById } from '/shared/districts.js';
-import { LIMITS } from '/shared/config.js';
+import { DISTRICTS, districtById } from '../../shared/districts.js';
+import { LIMITS } from '../../shared/config.js';
 import { app } from '../core/store.js';
 import { api, post, qs } from '../core/api.js';
 import { html, raw, vnd, debounce, ago, esc } from '../core/util.js';

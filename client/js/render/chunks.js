@@ -1,5 +1,5 @@
 // Bộ nhớ đệm chunk (LRU) với ngân sách vẽ mỗi khung hình để không gây giật.
-import { WORLD } from '/shared/config.js';
+import { WORLD } from '../../shared/config.js';
 import { paintChunk } from './painter.js';
 
 export class ChunkCache {

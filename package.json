@@ -9,6 +9,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test test/*.test.js",
+    "build:static": "node tools/build-static.mjs dist",
     "loadtest": "node tools/loadtest.mjs 1000 ws://localhost:3000/ws 30"
   }
 }

@@ -1,8 +1,8 @@
 // Bộ vẽ chính: camera, các lớp chunk, nhân vật, xe, người qua đường, màn hình sân khấu,
 // và lớp chữ ở độ phân giải màn hình (biển neon, tên, bong bóng chat, mũi tên chỉ đường).
-import { WORLD } from '/shared/config.js';
-import { EVENT_KIND } from '/shared/schedule.js';
-import { districtById } from '/shared/districts.js';
+import { WORLD } from '../../shared/config.js';
+import { EVENT_KIND } from '../../shared/schedule.js';
+import { districtById } from '../../shared/districts.js';
 import { app, now } from '../core/store.js';
 import { clamp } from '../core/util.js';
 import { ChunkCache } from './chunks.js';

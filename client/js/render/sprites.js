@@ -1,9 +1,9 @@
 // Sprite Kenney (CC0): nạp tilesheet, vẽ theo chỉ số, sinh ảnh bìa game có cache.
 const SHEETS = {
-  tiles: { src: '/assets/tiles.png', ts: 18, cols: 20 },
-  chars: { src: '/assets/chars.png', ts: 24, cols: 9 },
-  food: { src: '/assets/food.png', ts: 18, cols: 16 },
-  industrial: { src: '/assets/industrial.png', ts: 18, cols: 16 },
+  tiles: { src: 'assets/tiles.png', ts: 18, cols: 20 },
+  chars: { src: 'assets/chars.png', ts: 24, cols: 9 },
+  food: { src: 'assets/food.png', ts: 18, cols: 16 },
+  industrial: { src: 'assets/industrial.png', ts: 18, cols: 16 },
 };
 
 // Cặp khung hình đi bộ cho 5 skin người chơi

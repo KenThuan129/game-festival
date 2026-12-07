@@ -1,5 +1,5 @@
 // Bản đồ tổng quan vẽ từ dữ liệu bố cục (không cần vẽ chi tiết): dùng cho minimap và bản đồ lớn.
-import { districtById, stageById } from '/shared/districts.js';
+import { districtById, stageById } from '../../shared/districts.js';
 import { alpha } from '../core/util.js';
 
 export function renderOverview(world, width) {

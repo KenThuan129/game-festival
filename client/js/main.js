@@ -1,7 +1,7 @@
 // Khởi động PixelCon: tải dữ liệu, dựng thế giới, màn hình vào, kết nối realtime, vòng lặp game, định tuyến hành động.
-import { REACTIONS } from '/shared/config.js';
-import { buildWorld } from '/shared/world/layout.js';
-import { createSchedule } from '/shared/schedule.js';
+import { REACTIONS } from '../shared/config.js';
+import { buildWorld } from '../shared/world/layout.js';
+import { createSchedule } from '../shared/schedule.js';
 import { app, bus } from './core/store.js';
 import { api } from './core/api.js';
 import { net } from './core/net.js';

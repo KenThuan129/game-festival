@@ -1,8 +1,8 @@
 // Phiên chơi: người chơi trong tầm nhìn, di chuyển dự đoán phía client, xử lý tin realtime,
 // vùng tương tác, dịch chuyển và điểm chỉ đường.
-import { MOVE, NET, REACTIONS } from '/shared/config.js';
-import { C, S } from '/shared/protocol.js';
-import { blocked, zoneAt, warpTarget } from '/shared/world/layout.js';
+import { MOVE, NET, REACTIONS } from '../../shared/config.js';
+import { C, S } from '../../shared/protocol.js';
+import { blocked, zoneAt, warpTarget } from '../../shared/world/layout.js';
 import { app, bus } from '../core/store.js';
 import { net } from '../core/net.js';
 import { moveVector } from '../core/input.js';

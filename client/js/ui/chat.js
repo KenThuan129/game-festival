@@ -1,5 +1,5 @@
 // Chat 2 kênh: Gần đây (theo khoảng cách) và Toàn server (giới hạn tốc độ ở server).
-import { LIMITS } from '/shared/config.js';
+import { LIMITS } from '../../shared/config.js';
 import { bus } from '../core/store.js';
 import { $, $$ } from '../core/util.js';
 import { chat as sendChat } from '../game/session.js';

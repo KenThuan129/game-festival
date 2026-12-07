@@ -1,5 +1,5 @@
 // Diễn đàn: danh sách chủ đề theo chuyên mục, tìm kiếm, tạo chủ đề, trả lời, upvote.
-import { LIMITS } from '/shared/config.js';
+import { LIMITS } from '../../shared/config.js';
 import { app } from '../core/store.js';
 import { api, post, qs } from '../core/api.js';
 import { html, ago, debounce, esc } from '../core/util.js';

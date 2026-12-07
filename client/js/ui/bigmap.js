@@ -1,5 +1,5 @@
 // Bản đồ lớn: kéo để di chuyển, cuộn/pinch hoặc nút để phóng to; chạm vào booth để chỉ đường.
-import { districtById } from '/shared/districts.js';
+import { districtById } from '../../shared/districts.js';
 import { app } from '../core/store.js';
 import { clamp } from '../core/util.js';
 import { me } from '../game/session.js';

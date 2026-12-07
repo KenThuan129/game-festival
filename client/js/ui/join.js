@@ -1,5 +1,5 @@
 // Màn hình vào hội chợ: chọn tên + nhân vật. Trả về Promise khi người dùng bấm vào.
-import { LIMITS } from '/shared/config.js';
+import { LIMITS } from '../../shared/config.js';
 import { app, saveMe } from '../core/store.js';
 import { $ } from '../core/util.js';
 import { skinCanvas } from '../render/sprites.js';

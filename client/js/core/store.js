@@ -7,6 +7,8 @@ localStorage.setItem('pc_uid', uid);
 export const bus = new Emitter();
 
 export const app = {
+  // Bản tĩnh (GitHub Pages): không có server, dữ liệu và phòng chơi chạy ngay trong trình duyệt
+  offline: document.querySelector('meta[name="pixelcon-mode"]')?.content === 'static',
   me: {
     uid,
     name: localStorage.getItem('pc_name') || '',

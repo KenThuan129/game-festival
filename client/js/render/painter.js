@@ -2,9 +2,9 @@
 //  - bg: mặt đất, đường, bóng đổ, tòa nhà, đồ vật (nằm dưới nhân vật)
 //  - fg: tán cây, ô dù (phủ lên nhân vật)
 // Mọi chi tiết đều xác định theo hạt giống nên các chunk ghép liền mạch với nhau.
-import { WORLD } from '/shared/config.js';
-import { rng, hash2, pick } from '/shared/rng.js';
-import { districtById, stageById } from '/shared/districts.js';
+import { WORLD } from '../../shared/config.js';
+import { rng, hash2, pick } from '../../shared/rng.js';
+import { districtById, stageById } from '../../shared/districts.js';
 import { app } from '../core/store.js';
 import { sprite } from './sprites.js';
 

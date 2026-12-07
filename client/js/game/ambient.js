@@ -1,6 +1,6 @@
 // Không khí đô thị chỉ chạy phía client: xe cộ (tính theo thời gian, không tốn trạng thái)
 // và người qua đường (một nhóm nhỏ luôn được tái sinh quanh camera).
-import { blocked } from '/shared/world/layout.js';
+import { blocked } from '../../shared/world/layout.js';
 import { NPC_SKINS } from '../render/sprites.js';
 
 const CAR_GAP = 340;

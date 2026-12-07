@@ -15,7 +15,15 @@ npm run loadtest     # 1000 bot giả lập (chạy khi server đang bật)
 
 Cấu hình qua biến môi trường, xem `.env.example`.
 
-## Deploy
+## Bản tĩnh trên GitHub Pages (không cần backend)
+
+Mỗi lần push lên `main`, workflow `.github/workflows/pages.yml` chạy test, dựng bản tĩnh (`npm run build:static` → `dist/`) và đăng lên GitHub Pages.
+
+- Bật một lần: repo **Settings → Pages → Source: GitHub Actions**. Tài khoản GitHub miễn phí cần repo ở chế độ **Public** mới dùng được Pages.
+- Bản tĩnh chạy toàn bộ dữ liệu ngay trong trình duyệt (`client/js/core/local.js`): đủ 520 booth, 60 sự kiện, store, demo, diễn đàn, nhắc lịch, tìm kiếm, bản đồ. Thư viện, đánh giá, bài diễn đàn, điểm demo lưu trên máy người dùng.
+- Chưa có multiplayer (không thấy người chơi khác, chat chỉ hiện với chính mình). Khi có server, deploy theo mục dưới là bật lại đầy đủ.
+
+## Deploy có server (multiplayer)
 
 **Docker (khuyến nghị):**
 

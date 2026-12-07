@@ -1,7 +1,7 @@
 // Lịch sự kiện 4 sân khấu: đang diễn, sắp tới, nhắc lịch; màn hình xem trực tiếp có thả cảm xúc và công bố giải.
-import { STAGES, stageById } from '/shared/districts.js';
-import { REACTIONS } from '/shared/config.js';
-import { EVENT_KIND } from '/shared/schedule.js';
+import { STAGES, stageById } from '../../shared/districts.js';
+import { REACTIONS } from '../../shared/config.js';
+import { EVENT_KIND } from '../../shared/schedule.js';
 import { app, now, saveReminders } from '../core/store.js';
 import { html, raw, hhmm, duration, esc } from '../core/util.js';
 import { react } from '../game/session.js';

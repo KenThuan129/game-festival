@@ -1,7 +1,7 @@
 // HUD: số người online, vị trí hiện tại, thẻ sự kiện live, nút tương tác theo vùng, minimap.
-import { districtAt } from '/shared/world/layout.js';
-import { districtById, stageById } from '/shared/districts.js';
-import { EVENT_KIND } from '/shared/schedule.js';
+import { districtAt } from '../../shared/world/layout.js';
+import { districtById, stageById } from '../../shared/districts.js';
+import { EVENT_KIND } from '../../shared/schedule.js';
 import { app, bus, now } from '../core/store.js';
 import { $, esc, duration, isTouch } from '../core/util.js';
 import { me } from '../game/session.js';

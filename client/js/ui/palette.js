@@ -1,6 +1,6 @@
 // Tìm kiếm nhanh (Ctrl+K hoặc /): booth, game, sự kiện, sân khấu, khu phố. Mọi kết quả đều có Chỉ đường / Tới ngay.
-import { districtById, STAGES } from '/shared/districts.js';
-import { EVENT_KIND } from '/shared/schedule.js';
+import { districtById, STAGES } from '../../shared/districts.js';
+import { EVENT_KIND } from '../../shared/schedule.js';
 import { app, now } from '../core/store.js';
 import { fold, hhmm, debounce } from '../core/util.js';
 import { modal } from './modal.js';
